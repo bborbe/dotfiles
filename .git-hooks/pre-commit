@@ -13,6 +13,16 @@
 # flag it when its content still contains a marker line. Trailing space in the
 # pattern prevents false positives on legitimate `<<<<<<<` strings in code.
 #
+# Fenced code blocks are skipped. A task or guide legitimately QUOTES a marker
+# example (a `<<<<<<< HEAD` inside a ``` block documenting a lifecycle
+# conflict), and the trailing space does not save it: the example carries the
+# space too. Measured 2026-11-10 — one such task page refused every commit in
+# the Personal vault for 12h, which wedged git-ai-sync's pull and left the local
+# vault 57 commits behind. Only markers in prose are real.
+# Only markdown has fences, and only a closed fence hides a marker: it closes on
+# the same character, at least as long as it opened. A stray fence line must not
+# hide a real conflict, so a marker in a fence that never closes is refused.
+#
 # Why blob-based and not `git diff --cached -G '^<<<<<<< '` (the original):
 # git's `-G` matches a pattern appearing in ADDED **or REMOVED** lines, so a
 # commit that *deletes* marker lines — i.e. the conflict repair this hook is
@@ -90,9 +100,43 @@ fi
 
 # -z keeps paths with spaces/quotes intact (vault task filenames routinely
 # contain both); git would otherwise C-quote them and the loop would misread.
+# `_conflicts/` is git-ai-sync's quarantine: when a sync pull conflicts, the
+# resolver copies the conflicted files there WITH their markers intact, so the
+# markers are the intended record of what collided, not an unresolved merge.
+# Refusing them wedges the vault permanently — the daemon can never commit the
+# quarantine, so it re-conflicts on every cycle (the `GitAiSyncSyncStalled`
+# "conflict-marker refusal from cycle one" case). Exempt that tree only; a
+# marker anywhere else is still a real unresolved conflict.
+# The reader must consume the whole file. Stopping at the first match makes
+# `git show` die of SIGPIPE on a file larger than the pipe buffer, and pipefail
+# then turns "found" into "not found".
 flagged=""
 while IFS= read -r -d '' path; do
-	if git show ":$path" 2>/dev/null | grep -qE '^(<<<<<<< |>>>>>>> )'; then
+	case "$path" in
+		_conflicts/*) continue ;;
+	esac
+	markdown=0
+	case "$path" in
+		*.md | *.markdown) markdown=1 ;;
+	esac
+	if git show ":$path" 2>/dev/null | awk -v markdown="$markdown" '
+		markdown && match($0, /^[[:space:]]*(```+|~~~+)/) {
+			run = substr($0, 1, RLENGTH)
+			rest = substr($0, RLENGTH + 1)
+			sub(/^[[:space:]]*/, "", run)
+			char = substr(run, 1, 1)
+			if (!open) {
+				if (char == "~" || index(rest, "`") == 0) {
+					open = 1; open_char = char; open_len = length(run); pending = 0
+				}
+			} else if (char == open_char && length(run) >= open_len && rest ~ /^[[:space:]]*$/) {
+				open = 0; pending = 0
+			}
+			next
+		}
+		/^(<<<<<<< |>>>>>>> )/ { if (open) pending = 1; else found = 1 }
+		END { exit(found || (open && pending) ? 0 : 1) }
+	'; then
 		flagged="${flagged}${path}"$'\n'
 	fi
 done < <(git diff --cached --diff-filter=AM --name-only -z)

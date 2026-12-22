@@ -90,6 +90,106 @@ check '25 Tasks/Greater>.md' BLOCK
 check '25 Tasks/Pipe|.md' BLOCK
 check '25 Tasks/emdash — ok.md' ALLOW
 
+echo "conflict markers — prose is refused, a fenced example is not"
+n=$((n + 1))
+got="$(
+	init_repo
+	mkdir -p .obsidian "25 Tasks"
+	printf 'prose\n<<<<<<< HEAD\na\n=======\nb\n>>>>>>> origin/main\n' >"25 Tasks/Real Conflict.md"
+	git add -A >/dev/null 2>&1
+	if git commit -q -m t >/dev/null 2>&1; then echo ALLOW; else echo BLOCK; fi
+)"
+if [ "$got" = BLOCK ]; then
+	ok "a real conflict marker in prose is blocked"
+else
+	no "prose conflict marker got=$got want=BLOCK"
+fi
+
+n=$((n + 1))
+got="$(
+	init_repo
+	mkdir -p .obsidian "25 Tasks"
+	printf 'prose\n\n```\n<<<<<<< HEAD\nstatus: completed\n=======\nstatus: aborted\n>>>>>>> origin/main\n```\n' >"25 Tasks/Fenced Example.md"
+	git add -A >/dev/null 2>&1
+	if git commit -q -m t >/dev/null 2>&1; then echo ALLOW; else echo BLOCK; fi
+)"
+if [ "$got" = ALLOW ]; then
+	ok "a marker example inside a fenced block commits"
+else
+	no "fenced marker example got=$got want=ALLOW — the hook blocks documented examples"
+fi
+
+n=$((n + 1))
+got="$(
+	init_repo
+	mkdir -p .obsidian "_conflicts/tasks"
+	printf 'prose\n<<<<<<< HEAD\na\n=======\nb\n>>>>>>> origin/main\n' >"_conflicts/tasks/Real Conflict.md"
+	git add -A >/dev/null 2>&1
+	if git commit -q -m t >/dev/null 2>&1; then echo ALLOW; else echo BLOCK; fi
+)"
+if [ "$got" = ALLOW ]; then
+	ok "a marker under _conflicts/ commits (git-ai-sync quarantine)"
+else
+	no "_conflicts/ marker got=$got want=ALLOW — the hook wedges git-ai-sync quarantine commits"
+fi
+
+n=$((n + 1))
+got="$(
+	init_repo
+	mkdir -p .obsidian "_conflicts/tasks" "25 Tasks"
+	printf 'prose\n<<<<<<< HEAD\na\n=======\nb\n>>>>>>> origin/main\n' >"25 Tasks/Real Conflict.md"
+	printf 'prose\n<<<<<<< HEAD\na\n=======\nb\n>>>>>>> origin/main\n' >"_conflicts/tasks/Quarantine.md"
+	git add -A >/dev/null 2>&1
+	if git commit -q -m t >/dev/null 2>&1; then echo ALLOW; else echo BLOCK; fi
+)"
+if [ "$got" = BLOCK ]; then
+	ok "a marker outside _conflicts/ is still blocked when a quarantine file is also staged"
+else
+	no "mixed marker case got=$got want=BLOCK — the _conflicts/ exemption leaked to live paths"
+fi
+
+echo "conflict markers — a fence only hides what it really encloses"
+# check_marker <label> <path> <ALLOW|BLOCK> <content as a printf format>
+check_marker() {
+	local label="$1" path="$2" want="$3" content="$4" got dir
+	n=$((n + 1))
+	got="$(
+		init_repo
+		mkdir -p .obsidian "$(dirname "$path")"
+		# shellcheck disable=SC2059
+		printf "$content" >"$path"
+		git add -A >/dev/null 2>&1
+		if git commit -q -m t >/dev/null 2>&1; then echo ALLOW; else echo BLOCK; fi
+	)"
+	if [ "$got" = "$want" ]; then ok "$label"; else no "$label got=$got want=$want"; fi
+}
+conflict='<<<<<<< HEAD\na\n=======\nb\n>>>>>>> origin/main\n'
+check_marker "an unclosed fence does not hide a conflict" '25 Tasks/A.md' BLOCK "text\n\`\`\`\ncode\n$conflict"
+check_marker "a tilde line does not close a backtick fence" '25 Tasks/B.md' BLOCK "\`\`\`\ncode\n\`\`\`\n~~~\nx\n\`\`\`\n$conflict"
+check_marker "a line with inline triple backticks opens no fence" '25 Tasks/C.md' BLOCK "\`\`\`inline\`\`\` text\n$conflict"
+check_marker "a conflict after a longer fence is blocked" '25 Tasks/D.md' BLOCK "\`\`\`\`\n\`\`\`\nx\n\`\`\`\`\n$conflict"
+check_marker "an example in a longer fence commits" '25 Tasks/E.md' ALLOW "\`\`\`\`md\n\`\`\`\n$conflict\`\`\`\n\`\`\`\`\n"
+check_marker "an example in a tilde fence commits" '25 Tasks/F.md' ALLOW "~~~\n$conflict~~~\n"
+check_marker "fences mean nothing outside markdown" 'script.py' BLOCK "\`\`\`\n$conflict\`\`\`\n"
+
+echo "conflict markers — a file larger than the pipe buffer"
+n=$((n + 1))
+got="$(
+	init_repo
+	mkdir -p .obsidian "25 Tasks"
+	{
+		printf 'prose\n<<<<<<< HEAD\na\n=======\nb\n>>>>>>> origin/main\n'
+		awk 'BEGIN { for (i = 0; i < 40000; i++) print "a line of ordinary changelog prose" }'
+	} >"25 Tasks/Large Conflict.md"
+	git add -A >/dev/null 2>&1
+	if git commit -q -m t >/dev/null 2>&1; then echo ALLOW; else echo BLOCK; fi
+)"
+if [ "$got" = BLOCK ]; then
+	ok "a marker near the top of a large file is blocked"
+else
+	no "large file marker got=$got want=BLOCK — the reader stopped early and pipefail hid the match"
+fi
+
 echo "trailing dot or space, including directory components"
 check '25 Tasks/Trailing Dot.' BLOCK
 check '25 Tasks/Trailing Space ' BLOCK
