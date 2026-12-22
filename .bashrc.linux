@@ -3,4 +3,4 @@
 
 export GOPATH="$HOME/go"
 export GOROOT=/opt/go
-export PATH="$GOROOT/bin:$GOPATH/bin:$HOME/Documents/workspaces/scripts:$PATH"
+export PATH="$GOROOT/bin:$GOPATH/bin:$HOME/code/scripts:$PATH"

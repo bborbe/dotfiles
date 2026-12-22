@@ -121,7 +121,7 @@ export ETCDCTL_ENDPOINT=http://$COREOS_ENDPOINT:2379
 
 # User Bins — scripts repo (claude-obsidian-*.sh launchers etc.)
 # Override SCRIPTS_DIR per machine (e.g. workspace flat layout: $HOME/scripts).
-SCRIPTS_DIR=${SCRIPTS_DIR:-$HOME/Documents/workspaces/scripts}
+SCRIPTS_DIR=${SCRIPTS_DIR:-$HOME/code/scripts}
 export PATH=$SCRIPTS_DIR:$PATH
 
 # Http-Proxy
@@ -190,7 +190,7 @@ alias datetime='date "+%Y%m%d%H%M%S"'
 export PATH="/Users/bborbe/.antigravity/antigravity/bin:$PATH"
 
 # Trading backtest data (outside git repo for worktree access)
-export TRADING_BACKTEST_AGENT_DATADIR="$HOME/Documents/workspaces/trading-backtest-agent-data"
+export TRADING_BACKTEST_AGENT_DATADIR="$HOME/code/trading-backtest-agent-data"
 
 # pnpm
 export PNPM_HOME="/Users/bborbe/Library/pnpm"
@@ -213,4 +213,4 @@ export PATH="$BUN_INSTALL/bin:$PATH"
 # Go-installed CLIs (vault-cli, …) — must precede /opt/homebrew/bin, which
 # /etc/paths.d/homebrew adds via path_helper before this file runs. Without
 # this, a stale Homebrew cask shadows the freshly installed binary.
-export PATH="/Users/bborbe/Documents/workspaces/go/bin:$PATH"
+export PATH="/Users/bborbe/code/go/bin:$PATH"

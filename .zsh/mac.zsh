@@ -9,14 +9,14 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
 	fi
 
 	# Golang
-	export GOPATH=$HOME/Documents/workspaces/go
+	export GOPATH=$HOME/code/go
 	export GO=$GOPATH
 	export GOROOT=/opt/go
 	export GODEBUG=gocachelimit=10000
 	export GO_TEST_PARALLEL="$(sysctl -n hw.ncpu)"
 	if type "launchctl" > /dev/null; then
 		#launchctl setenv GOROOT /opt/go
-		launchctl setenv GOPATH ~/Documents/workspaces/go
+		launchctl setenv GOPATH ~/code/go
 	fi
 	export PATH=$GOROOT/bin:$GOPATH/bin:$PATH
 
@@ -44,7 +44,7 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
 	export PATH=$PATH:/usr/local/share/dotnet
 
 	# Flutter
-	export PATH=$PATH:$HOME/Documents/workspaces/flutter/bin
+	export PATH=$PATH:$HOME/code/flutter/bin
 
 	# Phantomjs
 	export PATH=$PATH:/opt/phantomjs/bin
@@ -105,7 +105,7 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
 	# Sleep
 	alias sleepnow='sudo /usr/bin/pmset sleepnow'
 
-  export OCTOPUS_BASE=/Users/bborbe/Documents/workspaces/sm-octopus
+  export OCTOPUS_BASE=/Users/bborbe/code/sm-octopus
 
   alias ij='open -na "IntelliJ IDEA.app" --args "$@"'
 
