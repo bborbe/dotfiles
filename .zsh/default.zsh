@@ -1,5 +1,5 @@
-if [ -d ~/Documents/workspaces/dotfiles ]; then
-  export DOTFILES=~/Documents/workspaces/dotfiles
+if [ -d ~/code/dotfiles ]; then
+  export DOTFILES=~/code/dotfiles
 else
   export DOTFILES=~/dotfiles
 fi

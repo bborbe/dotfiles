@@ -60,7 +60,7 @@ local WORKSPACE = "main"
 -- generated FROM it, so a role added here is routed without a second edit.
 local window_specs = {
   { purpose = "Managers", scheme = "Gruvbox Material (Gogh)", cwd = wezterm.home_dir,                              chip = "orange" },
-  { purpose = "Direct",   scheme = "Solarized Dark (Gogh)",   cwd = wezterm.home_dir .. "/Documents/workspaces",  chip = "cyan"   },
+  { purpose = "Direct",   scheme = "Solarized Dark (Gogh)",   cwd = wezterm.home_dir .. "/code",  chip = "cyan"   },
   -- Parking lot for tabs that are blocked or not wanted right now, and the
   -- natural destination for the SUPER|SHIFT+A park binding. nord is cold and
   -- desaturated — distinct from the warm brown and teal above without being a

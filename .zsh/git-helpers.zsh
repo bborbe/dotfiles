@@ -20,7 +20,7 @@ wt-feat() {
 		echo "usage: wt-feat <repo> <feature-name>" >&2
 		return 1
 	fi
-	local root="$HOME/Documents/workspaces"
+	local root="$HOME/code"
 	if [[ ! -d "$root/$repo" ]]; then
 		echo "wt-feat: repo not found: $root/$repo" >&2
 		return 1
