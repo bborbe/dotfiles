@@ -19,6 +19,9 @@
 # space too. Measured 2026-11-10 — one such task page refused every commit in
 # the Personal vault for 12h, which wedged git-ai-sync's pull and left the local
 # vault 57 commits behind. Only markers in prose are real.
+# Only markdown has fences, and only a closed fence hides a marker: it closes on
+# the same character, at least as long as it opened. A stray fence line must not
+# hide a real conflict, so a marker in a fence that never closes is refused.
 #
 # Why blob-based and not `git diff --cached -G '^<<<<<<< '` (the original):
 # git's `-G` matches a pattern appearing in ADDED **or REMOVED** lines, so a
@@ -112,10 +115,27 @@ while IFS= read -r -d '' path; do
 	case "$path" in
 		_conflicts/*) continue ;;
 	esac
-	if git show ":$path" 2>/dev/null | awk '
-		/^[[:space:]]*(```|~~~)/ { fence = !fence; next }
-		!fence && /^(<<<<<<< |>>>>>>> )/ { found = 1 }
-		END { exit(found ? 0 : 1) }
+	markdown=0
+	case "$path" in
+		*.md | *.markdown) markdown=1 ;;
+	esac
+	if git show ":$path" 2>/dev/null | awk -v markdown="$markdown" '
+		markdown && match($0, /^[[:space:]]*(```+|~~~+)/) {
+			run = substr($0, 1, RLENGTH)
+			rest = substr($0, RLENGTH + 1)
+			sub(/^[[:space:]]*/, "", run)
+			char = substr(run, 1, 1)
+			if (!open) {
+				if (char == "~" || index(rest, "`") == 0) {
+					open = 1; open_char = char; open_len = length(run); pending = 0
+				}
+			} else if (char == open_char && length(run) >= open_len && rest ~ /^[[:space:]]*$/) {
+				open = 0; pending = 0
+			}
+			next
+		}
+		/^(<<<<<<< |>>>>>>> )/ { if (open) pending = 1; else found = 1 }
+		END { exit(found || (open && pending) ? 0 : 1) }
 	'; then
 		flagged="${flagged}${path}"$'\n'
 	fi

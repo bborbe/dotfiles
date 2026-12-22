@@ -148,6 +148,30 @@ else
 	no "mixed marker case got=$got want=BLOCK — the _conflicts/ exemption leaked to live paths"
 fi
 
+echo "conflict markers — a fence only hides what it really encloses"
+# check_marker <label> <path> <ALLOW|BLOCK> <content as a printf format>
+check_marker() {
+	local label="$1" path="$2" want="$3" content="$4" got dir
+	n=$((n + 1))
+	got="$(
+		init_repo
+		mkdir -p .obsidian "$(dirname "$path")"
+		# shellcheck disable=SC2059
+		printf "$content" >"$path"
+		git add -A >/dev/null 2>&1
+		if git commit -q -m t >/dev/null 2>&1; then echo ALLOW; else echo BLOCK; fi
+	)"
+	if [ "$got" = "$want" ]; then ok "$label"; else no "$label got=$got want=$want"; fi
+}
+conflict='<<<<<<< HEAD\na\n=======\nb\n>>>>>>> origin/main\n'
+check_marker "an unclosed fence does not hide a conflict" '25 Tasks/A.md' BLOCK "text\n\`\`\`\ncode\n$conflict"
+check_marker "a tilde line does not close a backtick fence" '25 Tasks/B.md' BLOCK "\`\`\`\ncode\n\`\`\`\n~~~\nx\n\`\`\`\n$conflict"
+check_marker "a line with inline triple backticks opens no fence" '25 Tasks/C.md' BLOCK "\`\`\`inline\`\`\` text\n$conflict"
+check_marker "a conflict after a longer fence is blocked" '25 Tasks/D.md' BLOCK "\`\`\`\`\n\`\`\`\nx\n\`\`\`\`\n$conflict"
+check_marker "an example in a longer fence commits" '25 Tasks/E.md' ALLOW "\`\`\`\`md\n\`\`\`\n$conflict\`\`\`\n\`\`\`\`\n"
+check_marker "an example in a tilde fence commits" '25 Tasks/F.md' ALLOW "~~~\n$conflict~~~\n"
+check_marker "fences mean nothing outside markdown" 'script.py' BLOCK "\`\`\`\n$conflict\`\`\`\n"
+
 echo "conflict markers — a file larger than the pipe buffer"
 n=$((n + 1))
 got="$(
