@@ -8,3 +8,6 @@
 \#*\#
 .python-version
 __pycache__
+
+**/.claude/settings.local.json
+.playwright-cli/

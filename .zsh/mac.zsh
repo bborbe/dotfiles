@@ -18,7 +18,11 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
 		#launchctl setenv GOROOT /opt/go
 		launchctl setenv GOPATH ~/code/go
 	fi
-	export PATH=$GOROOT/bin:$GOPATH/bin:$PATH
+	# GOBIN ($GOPATH/bin) is deliberately NOT prepended here. /opt/homebrew/bin must
+	# win for every released tool; a GOBIN copy is the development path. ~/.zshrc
+	# appends GOBIN at the end of PATH. Prepending it here is what let four stale
+	# shadows beat their casks — see [[Go Apps Install on macOS]].
+	export PATH=$GOROOT/bin:$PATH
 
 	# Rust/Cargo
 	export PATH=$HOME/.cargo/bin:$PATH
@@ -72,7 +76,7 @@ if [[ "$OSTYPE" == "darwin"* ]]; then
 	export PATH=$PATH:/Applications/WezTerm.app/Contents/MacOS
 
 	# PhantomJS
-	export PATH=$PATH:$PATH:/opt/phantomjs-2.1.1-macosx/bin
+	export PATH=$PATH:/opt/phantomjs-2.1.1-macosx/bin
 	export PHANTOMJS_PATH=$PATH:"/opt/phantomjs-2.1.1-macosx/bin/phantomjs"
 
 	# Python
