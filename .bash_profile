@@ -11,3 +11,6 @@ if [ -f "$HOME/google-cloud-sdk/path.bash.inc" ]; then . "$HOME/google-cloud-sdk
 
 # The next line enables shell command completion for gcloud.
 if [ -f "$HOME/google-cloud-sdk/completion.bash.inc" ]; then . "$HOME/google-cloud-sdk/completion.bash.inc"; fi
+
+# Claude Code + Hermes — ~/.local/bin on PATH for `bash -lc` launches (wezterm tabs)
+export PATH="$HOME/.local/bin:$PATH"

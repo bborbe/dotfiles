@@ -58,14 +58,20 @@ local WORKSPACE = "main"
 --
 -- Keep this table the single source of truth: the role map exported below is
 -- generated FROM it, so a role added here is routed without a second edit.
+--
+-- `cwd` is where a window STARTS, and nothing else. All three start at $HOME so
+-- the three windows open in one place; Direct used to start in
+-- ~/code, which made one of the three open somewhere else for no
+-- reason the purpose needed. It does not pin a pane — a session that cd's (a
+-- spawned Claude worker lands in its vault) keeps its own directory.
 local window_specs = {
-  { purpose = "Managers", scheme = "Gruvbox Material (Gogh)", cwd = wezterm.home_dir,                              chip = "orange" },
-  { purpose = "Direct",   scheme = "Solarized Dark (Gogh)",   cwd = wezterm.home_dir .. "/code",  chip = "cyan"   },
+  { purpose = "Managers", scheme = "Gruvbox Material (Gogh)", cwd = wezterm.home_dir, chip = "orange" },
+  { purpose = "Direct",   scheme = "Solarized Dark (Gogh)",   cwd = wezterm.home_dir, chip = "cyan"   },
   -- Parking lot for tabs that are blocked or not wanted right now, and the
   -- natural destination for the SUPER|SHIFT+A park binding. nord is cold and
   -- desaturated — distinct from the warm brown and teal above without being a
   -- light theme glaring among two dark ones.
-  { purpose = "Hold",     scheme = "nord",                    cwd = wezterm.home_dir,                              chip = nil      },
+  { purpose = "Hold",     scheme = "nord",                    cwd = wezterm.home_dir, chip = nil      },
 }
 
 local scheme_by_purpose = {}
@@ -585,6 +591,19 @@ config.inactive_pane_hsb = {
   brightness = 0.5,
 }
 
+-- `wezterm cli` argv aimed at THIS GUI's own mux socket. Without it the CLI
+-- falls back to the "unix" domain socket and, if no mux server is running,
+-- auto-starts one — which then holds the wrong pane ids (and the CLI's own
+-- open-file limit). --no-auto-start makes a missing socket an error instead.
+local function gui_cli(args)
+  local sock = os.getenv("WEZTERM_UNIX_SOCKET")
+    or (wezterm.home_dir .. "/.local/share/wezterm/gui-sock-" .. wezterm.procinfo.pid())
+  local cmd = { "/usr/bin/env", "WEZTERM_UNIX_SOCKET=" .. sock,
+    wezterm.executable_dir .. "/wezterm", "cli", "--no-auto-start" }
+  for _, a in ipairs(args) do table.insert(cmd, a) end
+  return cmd
+end
+
 config.keys = {
   {
     key = "k",
@@ -655,11 +674,15 @@ config.keys = {
         return
       end
       local function park_to(window_id)
-        wezterm.run_child_process {
-          wezterm.executable_dir .. "/wezterm", "cli", "move-pane-to-new-tab",
+        local ok, _, stderr = wezterm.run_child_process(gui_cli {
+          "move-pane-to-new-tab",
           "--pane-id", tostring(pane:pane_id()),
           "--window-id", window_id,
-        }
+        })
+        if not ok then
+          win:toast_notification("wezterm", "park failed: " .. tostring(stderr), nil, 4000)
+          return
+        end
         reassert_schemes_after_move()
       end
       -- Exactly one other window: the pick is forced, so skip the prompt.
@@ -717,14 +740,16 @@ config.keys = {
           if not id then
             return
           end
-          local args = {
-            wezterm.executable_dir .. "/wezterm", "cli", "move-pane-to-new-tab",
+          local args = gui_cli {
+            "move-pane-to-new-tab",
             "--pane-id", id,
             "--window-id", tostring(w:window_id()),
           }
-          local ok, stderr = pcall(wezterm.run_child_process, args)
-          if not ok or (stderr and #stderr > 0) then
-            w:toast_notification("wezterm", "restore failed: " .. tostring(stderr), nil, 4000)
+          -- pcall prepends its own status: on a Lua error `success` is the message.
+          local ok, success, _, stderr = pcall(wezterm.run_child_process, args)
+          if not ok or not success then
+            local reason = ok and stderr or success
+            w:toast_notification("wezterm", "restore failed: " .. tostring(reason), nil, 4000)
             return
           end
           reassert_schemes_after_move()
