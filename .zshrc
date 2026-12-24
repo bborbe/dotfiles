@@ -210,7 +210,6 @@ export PATH="$HOME/.local/bin:$PATH"
 export BUN_INSTALL="$HOME/.bun"
 export PATH="$BUN_INSTALL/bin:$PATH"
 
-# Go-installed CLIs (vault-cli, …) — must precede /opt/homebrew/bin, which
-# /etc/paths.d/homebrew adds via path_helper before this file runs. Without
-# this, a stale Homebrew cask shadows the freshly installed binary.
-export PATH="/Users/bborbe/code/go/bin:$PATH"
+# Go-installed CLIs (vault-cli, …) — appended, never prepended. /opt/homebrew/bin
+# must win for released tools; a GOBIN copy is the development path.
+export PATH="$PATH:$HOME/code/go/bin"

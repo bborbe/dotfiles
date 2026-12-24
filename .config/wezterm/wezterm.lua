@@ -745,9 +745,11 @@ config.keys = {
             "--pane-id", id,
             "--window-id", tostring(w:window_id()),
           }
-          local ok, stderr = pcall(wezterm.run_child_process, args)
-          if not ok or (stderr and #stderr > 0) then
-            w:toast_notification("wezterm", "restore failed: " .. tostring(stderr), nil, 4000)
+          -- pcall prepends its own status: on a Lua error `success` is the message.
+          local ok, success, _, stderr = pcall(wezterm.run_child_process, args)
+          if not ok or not success then
+            local reason = ok and stderr or success
+            w:toast_notification("wezterm", "restore failed: " .. tostring(reason), nil, 4000)
             return
           end
           reassert_schemes_after_move()
