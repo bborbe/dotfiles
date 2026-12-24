@@ -58,3 +58,6 @@
 [credential "https://gist.github.com"]
 	helper = 
 	helper = !/opt/homebrew/bin/gh auth git-credential
+# Machine-local settings, not in this repo. A missing file is ignored.
+[include]
+	path = ~/.gitconfig.local
