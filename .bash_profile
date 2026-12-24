@@ -1,4 +1,11 @@
 
+# Start zsh for interactive login shells. Bash reads .bash_profile before
+# .profile, so without this the .profile hand-off never runs.
+if [[ $- == *i* && -z ${BASH_EXECUTION_STRING:-} ]] && SHELL=$(command -v zsh); then
+	export SHELL
+	exec "$SHELL"
+fi
+
 # The next line updates PATH for the Google Cloud SDK.
 if [ -f "$HOME/google-cloud-sdk/path.bash.inc" ]; then . "$HOME/google-cloud-sdk/path.bash.inc"; fi
 
