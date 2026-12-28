@@ -1,8 +1,5 @@
-if [ -d ~/code/dotfiles ]; then
-  export DOTFILES=~/code/dotfiles
-else
-  export DOTFILES=~/dotfiles
-fi
+# The checkout this file lives in, with symlinks resolved. Same file on macOS and Linux.
+export DOTFILES="${${(%):-%x}:A:h:h}"
 
 # Lazy-load nvm — shaves ~4.5s off shell startup
 export NVM_DIR="$HOME/.nvm"
