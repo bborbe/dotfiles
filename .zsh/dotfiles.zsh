@@ -1,1 +1,1 @@
-export DOTFILES=/Users/bborbe/code/dotfiles
+export DOTFILES="$HOME/code/dotfiles"
