@@ -57,6 +57,3 @@ do
 	fi
 	echo "install ${i} completed"
 done;
-
-echo "export DOTFILES=${dotfiles}" > ~/.zsh/dotfiles.zsh
-chmod a+x ~/.zsh/dotfiles.zsh
