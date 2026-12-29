@@ -299,6 +299,9 @@ fi
 echo "nested path under a content root — a flat glob would never see the row"
 check '25 Tasks/Plain Name.md' ALLOW
 check '25 Tasks/Nested Dir/File.md' BLOCK
+check '25 Tasks/Some Dir/Page.md' BLOCK
+check '25 Tasks/archive/2026/12/29/Archived.md' ALLOW
+check '24 Goals/archive/2026/12/29/Archived Goal.md' ALLOW
 check '24 Goals/A B/Goal.md' BLOCK
 check '23 Topics/x/y.md' BLOCK
 check '65 Runbooks/a/b.md' BLOCK

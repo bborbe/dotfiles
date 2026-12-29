@@ -282,6 +282,14 @@ if [ -d "$repo_root/.obsidian" ]; then
 	# is a legitimate archive, not a title-derived directory. Non-markdown leaves
 	# are exempt too — this defect always produces a .md.
 	#
+	# Archived pages are exempt: the archive convention deliberately nests
+	# finished pages under `<content root>/archive/YYYY/MM/DD/` ([[Archive
+	# Finished Pages Automatically]]). A path whose component directly after the
+	# content root is `archive/` is that layout, not a title-derived directory.
+	# Refusing them wedged git-ai-sync: on 2026-12-29 three edited archived pages
+	# produced ~68 `commit refused; pull ran: blocked paths` errors and left an
+	# unrestored autostash.
+	#
 	# Emergency override: `git commit --no-verify` (bypasses ALL client hooks).
 	nested=""
 	while IFS= read -r -d '' path; do
@@ -289,9 +297,13 @@ if [ -d "$repo_root/.obsidian" ]; then
 		case "$path" in *.md) ;; *) continue ;; esac
 		case "$path" in */*/*) ;; *) continue ;; esac
 		first="${path%%/*}"
+		rest="${path#"$first"/}"
 		shopt -s nocasematch
 		if [[ "$first" =~ ^([0-9]+\ )?(tasks|goals|topics|runbooks)$ ]]; then
-			nested="${nested}${path}"$'\n'
+			case "$rest" in
+			archive/*) ;;
+			*) nested="${nested}${path}"$'\n' ;;
+			esac
 		fi
 		shopt -u nocasematch
 	done <"$staged_list"
