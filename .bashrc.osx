@@ -1,9 +1,17 @@
 # Minimal bashrc for non-interactive bash (screen, make, ssh bash -c).
 # zsh users get the full env via .zshrc; this only covers what bash needs.
 
+# Start zsh for interactive shells. Non-login terminals read .bashrc, not
+# .bash_profile, so without this they stay in bash.
+if [[ $- == *i* && -z ${BASH_EXECUTION_STRING:-} ]] && SHELL=$(command -v zsh); then
+	export SHELL
+	exec "$SHELL"
+fi
+
 export GOPATH="$HOME/code/go"
 export GOROOT=/opt/go
 export PATH="$GOROOT/bin:$GOPATH/bin:$HOME/code/scripts:$PATH"
 
 # ~/.local/bin (Claude Code, Hermes)
 export PATH="$HOME/.local/bin:$PATH"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"

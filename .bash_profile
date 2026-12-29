@@ -14,3 +14,4 @@ if [ -f "$HOME/google-cloud-sdk/completion.bash.inc" ]; then . "$HOME/google-clo
 
 # Claude Code + Hermes — ~/.local/bin on PATH for `bash -lc` launches (wezterm tabs)
 export PATH="$HOME/.local/bin:$PATH"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"

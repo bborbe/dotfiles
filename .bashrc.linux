@@ -1,7 +1,15 @@
 # Minimal bashrc for non-interactive bash (screen, make, ssh bash -c).
 # zsh users get the full env via .zshrc; this only covers what bash needs.
 
+# Start zsh for interactive shells. Non-login terminals (gnome-terminal) read
+# .bashrc, not .bash_profile, so without this they stay in bash.
+if [[ $- == *i* && -z ${BASH_EXECUTION_STRING:-} ]] && SHELL=$(command -v zsh); then
+	export SHELL
+	exec "$SHELL"
+fi
+
 export GOPATH="$HOME/go"
 export GOROOT=/opt/go
 # Homebrew and go-installed CLIs come last: system tools win over brew, brew wins over go.
 export PATH="$HOME/.local/bin:$GOROOT/bin:$HOME/code/scripts:$PATH:/home/linuxbrew/.linuxbrew/bin:$GOPATH/bin"
+[ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
